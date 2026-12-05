@@ -1,0 +1,31 @@
+# Keeps GitHub Actions, NuGet packages and the documentation site's npm packages up to date, with one grouped
+# pull request per ecosystem each week. Roslyn (Microsoft.CodeAnalysis.*) is pinned on purpose: its version is the
+# oldest compiler Warden runs in (see Directory.Packages.props), so Dependabot leaves it alone.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp*"
+      - dependency-name: "Microsoft.CodeAnalysis.Common"
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: weekly
+    groups:
+      docs:
+        patterns: ["*"]

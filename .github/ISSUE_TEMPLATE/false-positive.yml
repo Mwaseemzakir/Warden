@@ -1,0 +1,37 @@
+name: False positive
+description: Warden reports code that is fine.
+title: "WRDxxxx false positive: "
+labels: ["false positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False positives are the most important bugs to fix: a rule that cries wolf gets turned off. Thank you.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      placeholder: WRD1003
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that is reported
+      description: The smallest code that shows the warning. Include the types involved, or the package they come from.
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this code is fine
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Warden.Analyzers version
+      placeholder: 0.2.0
+    validations:
+      required: true

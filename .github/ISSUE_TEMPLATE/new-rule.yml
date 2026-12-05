@@ -1,0 +1,37 @@
+name: New rule
+description: Suggest code Warden should report.
+title: "New rule: "
+labels: ["new rule"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Warden adds rules that catch real performance or security problems with very few false positives, and that
+        the .NET SDK's analyzers (CA rules) and Entity Framework Core's analyzers do not already report.
+  - type: textarea
+    id: bad
+    attributes:
+      label: Code that should be reported
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: good
+    attributes:
+      label: What the code should be instead
+      render: csharp
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What goes wrong in production
+      description: Slower by how much, or what an attacker can do. Links to documentation or incidents help.
+    validations:
+      required: true
+  - type: textarea
+    id: not-reported
+    attributes:
+      label: Similar code that must not be reported
+      description: The cases a careless rule would get wrong.
+      render: csharp

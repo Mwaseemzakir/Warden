@@ -1,7 +1,8 @@
 name: CI
 
 # Builds, tests and packs on every push and pull request, and keeps the package as a build artifact,
-# so a pull request shows the exact package it would publish.
+# so a pull request shows the exact package it would publish. Also builds the documentation site, which fails on a
+# dead link, so a broken page never reaches production.
 
 on:
   push:
@@ -31,12 +32,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -54,7 +55,33 @@ jobs:
 
       - name: Upload package
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nupkgs
           path: nupkgs/*.nupkg
+
+  docs:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: docs
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # "Last updated" dates come from git history.
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build documentation site
+        run: npm run build

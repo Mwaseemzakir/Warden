@@ -31,6 +31,11 @@ public static class Program
         Show("WRD1002 method group", Ids(Wrd1002DelegateOnQueryable.OpenOrdersByMethod(db)), Ids(Wrd1002DelegateOnQueryable.OpenOrdersByLambda(db)));
         Show("WRD1003 names per order", Wrd1003QueryInLoop.CustomerNamePerOrder(db).Count, (await Wrd1003QueryInLoop.CustomerNamePerOrderFixedAsync(db)).Count);
         Show("WRD1003 customers by id", (await Wrd1003QueryInLoop.CustomersByIdAsync(db, [1, 2])).Count, (await Wrd1003QueryInLoop.CustomersByIdFixedAsync(db, [1, 2])).Count);
+        await using (var flagged = ShopContext.CreateSeeded())
+        await using (var fixedDb = ShopContext.CreateSeeded())
+        {
+            Show("WRD1004 orders closed", Wrd1004SaveChangesInLoop.CloseOpenOrders(flagged), Wrd1004SaveChangesInLoop.CloseOpenOrdersFixed(fixedDb));
+        }
 
         Console.WriteLine();
         Console.WriteLine("WRD5002: may https://evil.example call the API with the user's cookies?");
@@ -39,6 +44,10 @@ public static class Program
         Console.WriteLine();
         Console.WriteLine("WRD5003: is a token that expired an hour ago accepted?");
         await ShowExpiredTokenAsync();
+
+        Console.WriteLine();
+        Console.WriteLine("WRD5005: can someone who read the source code sign in as an admin?");
+        await ShowForgedTokenAsync();
     }
 
     private static void ShowCorsPolicies()
@@ -81,6 +90,26 @@ public static class Program
         var weakened = await handler.ValidateTokenAsync(expiredToken, Wrd5003TokenValidationDisabled.Unsafe(key));
         Console.WriteLine($"  safe parameters:   {(safe.IsValid ? "accepted" : $"rejected ({safe.Exception?.GetType().Name})")}");
         Console.WriteLine($"  WRD5003 parameters: {(weakened.IsValid ? "ACCEPTED" : "rejected")}");
+    }
+
+    private static async Task ShowForgedTokenAsync()
+    {
+        // The attacker never sees the server: the key is in the source code, the build logs and the decompiled DLL.
+        var parameters = Wrd5005HardCodedSigningKey.HardCoded();
+        var handler = new JsonWebTokenHandler();
+        var forged = handler.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Wrd5005HardCodedSigningKey.Issuer,
+            Audience = Wrd5005HardCodedSigningKey.Audience,
+            Expires = DateTime.UtcNow.AddYears(10),
+            Claims = new System.Collections.Generic.Dictionary<string, object> { ["sub"] = "attacker", ["role"] = "admin" },
+            SigningCredentials = new SigningCredentials(parameters.IssuerSigningKey, SecurityAlgorithms.HmacSha256),
+        });
+
+        var result = await handler.ValidateTokenAsync(forged, parameters);
+        Console.WriteLine(result.IsValid
+            ? $"  forged token: ACCEPTED as '{result.Claims["sub"]}' with role '{result.Claims["role"]}', valid for 10 years"
+            : $"  forged token: rejected ({result.Exception?.GetType().Name})");
     }
 
     private static string Ids(System.Collections.Generic.IEnumerable<Order> orders) =>

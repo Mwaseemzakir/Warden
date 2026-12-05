@@ -1,9 +1,18 @@
 # Warden
 
+[![NuGet](https://img.shields.io/nuget/v/Warden.Analyzers.svg?logo=nuget)](https://www.nuget.org/packages/Warden.Analyzers)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Warden.Analyzers.svg)](https://www.nuget.org/packages/Warden.Analyzers)
+[![CI](https://img.shields.io/github/actions/workflow/status/Mwaseemzakir/Warden/ci.yml?branch=main&label=CI)](https://github.com/Mwaseemzakir/Warden/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mwaseemzakir.github.io%2FWarden-4338ca.svg)](https://mwaseemzakir.github.io/Warden/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Mwaseemzakir/Warden/blob/main/LICENSE)
+
 **Roslyn analyzers that catch slow Entity Framework Core queries and security holes in .NET code, while you type.**
 
+📖 **Documentation: [mwaseemzakir.github.io/Warden](https://mwaseemzakir.github.io/Warden/)**
+
 Warden finds the mistakes that pass code review and only show up in production: queries that load whole tables,
-N+1 queries, SQL injection, and security checks someone turned off to make a demo work. The warnings show in
+N+1 queries, `SaveChanges` in loops, SQL injection, hard-coded JWT signing keys, and security checks someone turned
+off to make a demo work. The warnings show in
 Visual Studio, Rider and VS Code, in `dotnet build`, and in CI.
 
 ```csharp
@@ -32,18 +41,23 @@ that reference yours. It needs the .NET 8 SDK or later, or Visual Studio 2022 17
 
 | ID | What it finds | Fix |
 |---|---|---|
-| [WRD1001](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD1001.md) | `db.Orders.ToList().Where(...)`: the whole table is loaded, then filtered in memory | ✔️ |
-| [WRD1002](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD1002.md) | `db.Orders.Where(IsOpen)`: a method group or `Func` silently loads the whole table | |
-| [WRD1003](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD1003.md) | A query inside a `foreach` that runs once per item (N+1 queries) | |
+| [WRD1001](https://mwaseemzakir.github.io/Warden/rules/WRD1001) | `db.Orders.ToList().Where(...)`: the whole table is loaded, then filtered in memory | ✔️ |
+| [WRD1002](https://mwaseemzakir.github.io/Warden/rules/WRD1002) | `db.Orders.Where(IsOpen)`: a method group or `Func` silently loads the whole table | |
+| [WRD1003](https://mwaseemzakir.github.io/Warden/rules/WRD1003) | A query inside a `foreach` that runs once per item (N+1 queries) | |
+| [WRD1004](https://mwaseemzakir.github.io/Warden/rules/WRD1004) | `SaveChanges` on every iteration of a loop: one round trip and one transaction per item | |
+| [WRD1005](https://mwaseemzakir.github.io/Warden/rules/WRD1005) | `using var client = new HttpClient()`: a client per request, which can run out of sockets | |
 
 ### Security
 
 | ID | What it finds | Fix |
 |---|---|---|
-| [WRD5001](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD5001.md) | SQL injection: values concatenated or interpolated into SQL for Dapper or ADO.NET | |
-| [WRD5002](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD5002.md) | CORS that accepts any origin with credentials, so any website can act as your users | |
-| [WRD5003](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD5003.md) | JWT checks turned off: `ValidateLifetime = false`, `ValidateAudience = false` and others | |
-| [WRD5004](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/WRD5004.md) | TLS certificate validation turned off with `=> true` | |
+| [WRD5001](https://mwaseemzakir.github.io/Warden/rules/WRD5001) | SQL injection: values concatenated or interpolated into SQL for Dapper or ADO.NET | |
+| [WRD5002](https://mwaseemzakir.github.io/Warden/rules/WRD5002) | CORS that accepts any origin with credentials, so any website can act as your users | |
+| [WRD5003](https://mwaseemzakir.github.io/Warden/rules/WRD5003) | JWT checks turned off: `ValidateLifetime = false`, `ValidateAudience = false` and others | |
+| [WRD5004](https://mwaseemzakir.github.io/Warden/rules/WRD5004) | TLS certificate validation turned off with `=> true` | |
+| [WRD5005](https://mwaseemzakir.github.io/Warden/rules/WRD5005) | JWT signing key written in the source code, so anyone with the code can forge tokens | |
+| [WRD5006](https://mwaseemzakir.github.io/Warden/rules/WRD5006) | EF Core `EnableSensitiveDataLogging()` in every environment, which logs passwords and personal data | |
+| [WRD5007](https://mwaseemzakir.github.io/Warden/rules/WRD5007) | `UseDeveloperExceptionPage()` in every environment, which shows stack traces to anyone | |
 
 Every rule is a warning by default.
 
@@ -52,7 +66,7 @@ The same link appears in the IDE when you click the rule ID.
 
 Rule ID ranges:
 
-- `WRD1xxx`: performance (LINQ, Entity Framework Core)
+- `WRD1xxx`: performance (LINQ, Entity Framework Core, HttpClient)
 - `WRD5xxx`: security
 
 ## Configure
@@ -72,18 +86,19 @@ Fail the build on the security rules:
 
 ```xml
 <PropertyGroup>
-  <WarningsAsErrors>$(WarningsAsErrors);WRD5001;WRD5002;WRD5003;WRD5004</WarningsAsErrors>
+  <WarningsAsErrors>$(WarningsAsErrors);WRD5001;WRD5002;WRD5003;WRD5004;WRD5005;WRD5006;WRD5007</WarningsAsErrors>
 </PropertyGroup>
 ```
 
-Generated code (files marked `<auto-generated>` or named `*.g.cs`) is never analyzed.
+Generated code (files marked `<auto-generated>` or named `*.g.cs`) is never analyzed. More options, including
+suppressing a single warning, are in the [configuration guide](https://mwaseemzakir.github.io/Warden/guide/configuration).
 
 ## Try it
 
 [samples/Warden.Sample](https://github.com/Mwaseemzakir/Warden/tree/main/samples/Warden.Sample) shows every rule against the real libraries, with code that is
 reported and code that is not. Open it in your IDE to see the warnings and fixes, or run it to see what the rules
-protect against: it shows a flagged CORS policy letting `https://evil.example` act as the user, and flagged JWT
-settings accepting a token that expired an hour ago.
+protect against: it shows a flagged CORS policy letting `https://evil.example` act as the user, flagged JWT
+settings accepting a token that expired an hour ago, and an admin token forged with a hard-coded signing key.
 
 ```shell
 dotnet build samples/Warden.Sample   # the warnings

@@ -1,3 +1,27 @@
+## 0.2.0: Five new rules and a documentation site
+
+Two performance rules and three security rules, and the rule documentation now lives at
+[mwaseemzakir.github.io/Warden](https://mwaseemzakir.github.io/Warden/).
+
+### Performance
+- **WRD1004**: reports Entity Framework Core `SaveChanges` or `SaveChangesAsync` on every iteration of a `foreach`
+  loop, which makes one round trip and one transaction per item. Saving every N items (inside an `if`), saving
+  inside a `try` in the loop, and loops over batches are not reported.
+- **WRD1005**: reports an `HttpClient` created in a `using`, so it is created and disposed for each use, which can
+  exhaust sockets under load. A client with `disposeHandler: false`, and a client in `Main`, are not reported.
+
+### Security
+- **WRD5005**: reports a JWT `SymmetricSecurityKey` made from a key written in the source code: a string literal or
+  constant through `Encoding.GetBytes`, `Convert.FromBase64String` or `Convert.FromHexString`, a `u8` literal, or a
+  byte array of constants.
+- **WRD5006**: reports Entity Framework Core `EnableSensitiveDataLogging()` that is not limited to development.
+- **WRD5007**: reports `UseDeveloperExceptionPage()` that is not limited to development.
+- WRD5006 and WRD5007 accept any condition as a limit: an `if`, `else`, `switch`, `?:`, `#if`, an early `return`,
+  or a method whose name contains `Development`, such as `Startup.ConfigureDevelopment`.
+
+### Documentation
+- Each rule's help link, shown in the IDE and in build output, now opens its page on the documentation site.
+
 ## 0.1.0: First release
 
 Seven rules: three for Entity Framework Core and LINQ performance, four for security.

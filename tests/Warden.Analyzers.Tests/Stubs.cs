@@ -145,6 +145,66 @@ internal static class Stubs
                 public IssuerValidator IssuerValidator { get; set; }
                 public AudienceValidator AudienceValidator { get; set; }
             }
+
+            public abstract class SecurityKey { }
+
+            public class SymmetricSecurityKey : SecurityKey
+            {
+                public SymmetricSecurityKey(byte[] key) { }
+            }
+        }
+        """;
+
+    public const string EntityFrameworkCoreContext = """
+        namespace Microsoft.EntityFrameworkCore
+        {
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            public class DbContext : System.IDisposable
+            {
+                public virtual void Add(object entity) { }
+                public virtual void Dispose() { }
+                public virtual int SaveChanges() => 0;
+                public virtual int SaveChanges(bool acceptAllChangesOnSuccess) => 0;
+                public virtual Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => null;
+            }
+
+            public class DbContextOptionsBuilder
+            {
+                public virtual DbContextOptionsBuilder EnableSensitiveDataLogging(bool sensitiveDataLoggingEnabled = true) => this;
+                public virtual DbContextOptionsBuilder EnableDetailedErrors(bool detailedErrorsEnabled = true) => this;
+            }
+        }
+        """;
+
+    public const string AspNetCoreBuilder = """
+        namespace Microsoft.AspNetCore.Builder
+        {
+            public interface IApplicationBuilder { }
+
+            public static class DeveloperExceptionPageExtensions
+            {
+                public static IApplicationBuilder UseDeveloperExceptionPage(this IApplicationBuilder app) => app;
+            }
+
+            public static class ExceptionHandlerExtensions
+            {
+                public static IApplicationBuilder UseExceptionHandler(this IApplicationBuilder app, string errorHandlingPath) => app;
+            }
+        }
+
+        namespace Microsoft.Extensions.Hosting
+        {
+            public interface IHostEnvironment
+            {
+                string EnvironmentName { get; }
+            }
+
+            public static class HostEnvironmentEnvExtensions
+            {
+                public static bool IsDevelopment(this IHostEnvironment hostEnvironment) => false;
+            }
         }
         """;
 }

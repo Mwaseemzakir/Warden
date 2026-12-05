@@ -11,14 +11,15 @@
 
   <!-- Package metadata. The publish workflow overrides Version with MAJOR.MINOR.<run number>. -->
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>Muhammad Waseem</Authors>
     <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
     <NeutralLanguage>en</NeutralLanguage>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Mwaseemzakir/Warden</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/Mwaseemzakir/Warden</PackageProjectUrl>
+    <!-- The documentation site, deployed to GitHub Pages from the production branch by .github/workflows/docs.yml. -->
+    <PackageProjectUrl>https://mwaseemzakir.github.io/Warden/</PackageProjectUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>

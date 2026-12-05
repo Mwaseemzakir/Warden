@@ -10,7 +10,7 @@ namespace Warden.Tests;
 
 /// <summary>
 /// Checks that every rule is complete, as CONTRIBUTING.md asks: an analyzer, a doc page, a README row, a release
-/// tracking row and a help link that points at the doc page.
+/// tracking row and a help link that points at the doc page on the documentation site, which is built from docs/.
 /// </summary>
 public class RuleCatalogTests
 {
@@ -26,7 +26,7 @@ public class RuleCatalogTests
     public void Rule_has_an_analyzer_with_a_working_help_link(string id)
     {
         Assert.True(Descriptors.TryGetValue(id, out var descriptor), $"No analyzer reports {id}.");
-        Assert.Equal($"https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/{id}.md", descriptor!.HelpLinkUri);
+        Assert.Equal($"https://mwaseemzakir.github.io/Warden/rules/{id}", descriptor!.HelpLinkUri);
         Assert.True(descriptor.IsEnabledByDefault);
     }
 
@@ -44,8 +44,8 @@ public class RuleCatalogTests
     public void Rule_is_listed_in_the_README(string id)
     {
         var readme = File.ReadAllText(Path.Combine(SampleProject.RepositoryRoot, "README.md"));
-        // Full URLs: nuget.org shows this README as the package page, where relative links do not work.
-        Assert.Contains($"[{id}](https://github.com/Mwaseemzakir/Warden/blob/main/docs/rules/{id}.md)", readme);
+        // Full URLs to the documentation site: nuget.org shows this README as the package page, where relative links do not work.
+        Assert.Contains($"[{id}](https://mwaseemzakir.github.io/Warden/rules/{id})", readme);
     }
 
     [Theory]

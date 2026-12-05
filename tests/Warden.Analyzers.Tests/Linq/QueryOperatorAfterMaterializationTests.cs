@@ -303,6 +303,6 @@ public class QueryOperatorAfterMaterializationTests
 
         var descriptor = Assert.Single(analyzer.SupportedDiagnostics);
         Assert.Equal(DiagnosticIds.QueryOperatorAfterMaterialization, descriptor.Id);
-        Assert.EndsWith("/docs/rules/WRD1001.md", descriptor.HelpLinkUri);
+        Assert.EndsWith("/rules/WRD1001", descriptor.HelpLinkUri);
     }
 }
