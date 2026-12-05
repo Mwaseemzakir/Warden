@@ -1,0 +1,102 @@
+<Project>
+  <!--
+    Release notes on nuget.org are plain text: Markdown shows up as literal ##, ** and backticks, and every line
+    break in the file is kept. A project that sets ReleaseNotesMarkdownFile gets, as its PackageReleaseNotes, the
+    latest "## " section of that file converted to plain text:
+
+      ## 0.1.0: First release          ->  0.1.0: First release
+      ### Performance                  ->  PERFORMANCE
+      - **WRD1001**: reports a query   ->  • WRD1001: reports a query operator that runs ...
+        operator that runs ...             (wrapped lines joined into one)
+      `code`, [text](url)              ->  code, text (url)
+
+    RELEASE_NOTES.md stays Markdown, so it still reads well on GitHub, and keeps the full history.
+  -->
+
+  <UsingTask
+    TaskName="ConvertReleaseNotesToPlainText"
+    TaskFactory="RoslynCodeTaskFactory"
+    AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <MarkdownFile ParameterType="System.String" Required="true" />
+      <PlainText ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var lines = File.ReadAllLines(MarkdownFile);
+
+        // Only the latest release: from the first "## " heading up to the next one.
+        var start = Array.FindIndex(lines, l => l.StartsWith("## "));
+        if (start < 0) { start = 0; }
+        var end = Array.FindIndex(lines, start + 1, l => l.StartsWith("## "));
+        if (end < 0) { end = lines.Length; }
+
+        Func<string, string> inline = text =>
+        {
+            text = Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", "$1 ($2)");
+            text = text.Replace("**", string.Empty).Replace("__", string.Empty).Replace("`", string.Empty);
+            return text.Trim();
+        };
+
+        var output = new List<string>();
+        var canContinue = false;   // whether the next indented or plain line joins the previous output line
+        for (var i = start; i < end; i++)
+        {
+            var line = lines[i].TrimEnd();
+            Match match;
+
+            if (line.Length == 0)
+            {
+                output.Add(string.Empty);
+                canContinue = false;
+            }
+            else if (Regex.IsMatch(line, @"^\s*([-*_])\s*(\1\s*){2,}$"))
+            {
+                canContinue = false;   // a horizontal rule
+            }
+            else if ((match = Regex.Match(line, @"^(#{1,6})\s+(.*)$")).Success)
+            {
+                var heading = inline(match.Groups[2].Value);
+                if (output.Count > 0 && output[output.Count - 1].Length > 0) { output.Add(string.Empty); }
+                output.Add(match.Groups[1].Value.Length <= 2 ? heading : heading.ToUpperInvariant());
+                canContinue = false;
+            }
+            else if ((match = Regex.Match(line, @"^\s*[-*+]\s+(.*)$")).Success)
+            {
+                output.Add("• " + inline(match.Groups[1].Value));
+                canContinue = true;
+            }
+            else if ((match = Regex.Match(line, @"^\s*(\d+)[.)]\s+(.*)$")).Success)
+            {
+                output.Add(match.Groups[1].Value + ". " + inline(match.Groups[2].Value));
+                canContinue = true;
+            }
+            else if (canContinue)
+            {
+                output[output.Count - 1] += " " + inline(line);
+            }
+            else
+            {
+                output.Add(inline(line));
+                canContinue = true;
+            }
+        }
+
+        PlainText = Regex.Replace(string.Join("\n", output), @"\n{3,}", "\n\n").Trim();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target
+    Name="SetPlainTextReleaseNotes"
+    BeforeTargets="GenerateNuspec"
+    Condition="'$(ReleaseNotesMarkdownFile)' != ''">
+    <ConvertReleaseNotesToPlainText MarkdownFile="$(ReleaseNotesMarkdownFile)">
+      <Output TaskParameter="PlainText" PropertyName="PackageReleaseNotes" />
+    </ConvertReleaseNotesToPlainText>
+  </Target>
+</Project>

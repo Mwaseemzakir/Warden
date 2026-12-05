@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds the Warden.Analyzers NuGet package. It has no code of its own: it packs Warden.dll
+    and Warden.CodeFixes.dll into analyzers/dotnet/cs, where the compiler and IDEs look for analyzers.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- Installs with PrivateAssets="all": the analyzers do not flow to projects that reference the user's project. -->
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- NU5128: an analyzer-only package has no lib/ folder to match its target framework. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_AddAnalyzersToPackage</TargetsForTfmSpecificContentInPackage>
+
+    <PackageId>Warden.Analyzers</PackageId>
+    <Title>Warden.Analyzers</Title>
+    <Description>Roslyn analyzers that catch slow Entity Framework Core queries and security holes while you type and in every build: queries that load whole tables into memory, N+1 queries in loops, SQL injection in Dapper and ADO.NET, CORS that lets any website act as your users, disabled JWT checks, and disabled TLS certificate validation.</Description>
+    <PackageTags>analyzers;roslyn;roslyn-analyzer;code-analysis;static-analysis;linq;iqueryable;entity-framework-core;efcore;n+1;performance;security;sql-injection;dapper;cors;jwt;tls;owasp;code-fix;dotnet;csharp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Directory.Build.targets turns the latest section of this file into plain-text release notes for nuget.org. -->
+    <ReleaseNotesMarkdownFile>$(MSBuildProjectDirectory)\..\..\RELEASE_NOTES.md</ReleaseNotesMarkdownFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Warden\Warden.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Warden.CodeFixes\Warden.CodeFixes.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_AddAnalyzersToPackage">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(OutputPath)Warden.dll" PackagePath="analyzers/dotnet/cs" />
+      <TfmSpecificPackageFile Include="$(OutputPath)Warden.CodeFixes.dll" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+</Project>

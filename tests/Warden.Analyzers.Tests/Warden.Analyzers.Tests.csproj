@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Warden\Warden.csproj" />
+    <ProjectReference Include="..\..\src\Warden.CodeFixes\Warden.CodeFixes.csproj" />
+    <!-- Brings the sample's real libraries (EF Core, Dapper, SqlClient, ASP.NET Core, JWT) into the test host for SampleTests. -->
+    <ProjectReference Include="..\..\samples\Warden.Sample\Warden.Sample.csproj" />
+  </ItemGroup>
+</Project>

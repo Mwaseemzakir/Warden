@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A demo of every Warden rule against the real libraries: EF Core, Dapper, SqlClient, ASP.NET Core CORS and JWT.
+    Open it in an IDE to see the warnings and lightbulb fixes, or run `dotnet build samples/Warden.Sample`.
+
+    Every line marked `// expect: WRDxxxx` must get that warning, and no other line may get one.
+    SampleTests in tests/Warden.Analyzers.Tests checks this on every build.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The warnings are the point of the sample. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+
+  <!-- Loads the analyzers straight from the source projects, the way the NuGet package would. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Warden\Warden.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Warden.CodeFixes\Warden.CodeFixes.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

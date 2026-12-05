@@ -1,0 +1,63 @@
+name: Publish NuGet Package
+
+# Publishes Warden.Analyzers when production changes. The version is MAJOR.MINOR from
+# Directory.Build.props plus the workflow run number, so every publish gets a new version.
+
+on:
+  push:
+    branches:
+      - production
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    # packages: write lets GITHUB_TOKEN push to GitHub Packages.
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      PACKAGE_PROJECT: "src/Warden.Analyzers/Warden.Analyzers.csproj"
+      PACKAGE_SOURCE: "https://api.nuget.org/v3/index.json"
+      GITHUB_PACKAGE_SOURCE: "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Generate version
+        run: |
+          BASE_VERSION=$(grep -oP '<Version>\K[^<]+' Directory.Build.props)
+          MAJOR_MINOR=$(echo "$BASE_VERSION" | cut -d. -f1,2)
+          PACKAGE_VERSION="${MAJOR_MINOR}.${{ github.run_number }}"
+          echo "PACKAGE_VERSION=${PACKAGE_VERSION}" >> $GITHUB_ENV
+          echo "Package version: ${PACKAGE_VERSION}"
+
+      - name: Restore dependencies
+        run: dotnet restore Warden.sln
+
+      # The version is passed to the build, not only to pack, so the analyzer DLLs carry it too.
+      - name: Build
+        run: dotnet build Warden.sln --configuration Release --no-restore -p:Version=${{ env.PACKAGE_VERSION }}
+
+      - name: Run tests
+        run: dotnet test Warden.sln --configuration Release --no-build --verbosity normal
+
+      - name: Pack
+        run: dotnet pack ${{ env.PACKAGE_PROJECT }} --configuration Release --no-build --output nupkgs -p:Version=${{ env.PACKAGE_VERSION }}
+
+      - name: Push to nuget.org
+        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source "${{ env.PACKAGE_SOURCE }}" --skip-duplicate
+
+      # GitHub links the package to this repository through RepositoryUrl in Directory.Build.props,
+      # so that URL must match the repository name.
+      - name: Push to GitHub Packages
+        run: dotnet nuget push "nupkgs/*.nupkg" --api-key ${{ secrets.GITHUB_TOKEN }} --source "${{ env.GITHUB_PACKAGE_SOURCE }}" --skip-duplicate

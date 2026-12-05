@@ -1,0 +1,60 @@
+name: CI
+
+# Builds, tests and packs on every push and pull request, and keeps the package as a build artifact,
+# so a pull request shows the exact package it would publish.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+      - production
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Warden.sln
+
+      - name: Build
+        run: dotnet build Warden.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Warden.sln --configuration Release --no-build --verbosity normal
+
+      - name: Pack
+        run: dotnet pack src/Warden.Analyzers/Warden.Analyzers.csproj --configuration Release --no-build --output nupkgs
+
+      - name: Upload package
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkgs
+          path: nupkgs/*.nupkg

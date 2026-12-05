@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The analyzers. Compilers load this assembly, so it must target netstandard2.0 and must not
+    reference Microsoft.CodeAnalysis.Workspaces: anything that needs the IDE goes in Warden.CodeFixes.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <RootNamespace>Warden</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    Release tracking (RS2008): AnalyzerReleases.Shipped.md and AnalyzerReleases.Unshipped.md list every rule with its
+    category and severity. Microsoft.CodeAnalysis.Analyzers picks the two files up by name; listing them here too
+    would add them twice.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Warden.CodeFixes" />
+    <InternalsVisibleTo Include="Warden.Analyzers.Tests" />
+  </ItemGroup>
+</Project>
