@@ -13,7 +13,7 @@
     -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
   </ItemGroup>
 
   <ItemGroup Label="Build">
@@ -27,9 +27,9 @@
 
   <ItemGroup Label="Tests">
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 
   <PropertyGroup Label="Samples">
@@ -37,13 +37,13 @@
       The EF Core version the sample and its tests compile against. CI also builds with the 8.0 and 9.0 lines
       (dotnet test -p:WardenEfCoreVersion=8.0.*), since some methods moved between packages from one major to the next.
     -->
-    <WardenEfCoreVersion Condition="'$(WardenEfCoreVersion)' == ''">10.0.0</WardenEfCoreVersion>
+    <WardenEfCoreVersion Condition="'$(WardenEfCoreVersion)' == ''">10.0.16</WardenEfCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="Samples">
     <!-- Real libraries, so the sample proves each rule recognizes the actual types, not only the test stubs. -->
     <PackageVersion Include="Dapper" Version="2.1.100" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(WardenEfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(WardenEfCoreVersion)" />
