@@ -60,6 +60,32 @@ jobs:
           name: nupkgs
           path: nupkgs/*.nupkg
 
+  # The sample and its tests compile against EF Core 10 by default. Some EF Core methods moved between packages from
+  # one major version to the next (ExecuteDelete and ExecuteUpdate moved from Relational to the core package in 9), so
+  # the rules are also checked against the real 8 and 9 packages.
+  ef-versions:
+    strategy:
+      fail-fast: false
+      matrix:
+        ef: ['8.0.34', '9.0.23']
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Test the sample against EF Core ${{ matrix.ef }}
+        run: >
+          dotnet test tests/Warden.Analyzers.Tests --configuration Release
+          -p:WardenEfCoreVersion=${{ matrix.ef }}
+          --filter "FullyQualifiedName~Warden.Tests.Sample"
+
   docs:
     runs-on: ubuntu-latest
 

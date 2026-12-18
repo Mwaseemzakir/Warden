@@ -27,10 +27,11 @@ The repository uses the SDK pinned in `global.json` and sets every package versi
 Every rule needs all of these. A pull request missing one is not ready.
 
 1. **An ID** in [`DiagnosticIds.cs`](src/Warden/DiagnosticIds.cs), the next free number in its range:
-   `WRD1xxx` for performance, `WRD5xxx` for security. IDs are never reused or renumbered.
+   `WRD1xxx` for performance, `WRD2xxx` for reliability (code that compiles and passes tests but fails in
+   production), `WRD5xxx` for security. IDs are never reused or renumbered.
 2. **A descriptor** in [`DiagnosticDescriptors.cs`](src/Warden/DiagnosticDescriptors.cs). The message says what
    is wrong and what to do instead, in one sentence.
-3. **The analyzer**, in a folder for its area (`Linq/`, `EntityFrameworkCore/`, `Http/`, `Security/`). Seal it, call
+3. **The analyzer**, in a folder for its area (`Linq/`, `EntityFrameworkCore/`, `Http/`, `AspNetCore/`, `Security/`). Seal it, call
    `EnableConcurrentExecution` and `ConfigureGeneratedCodeAnalysis(None)`, and resolve the types it needs once,
    in `RegisterCompilationStartAction`. Prefer operation actions (`IOperation`) to syntax actions.
 4. **A code fix**, if one is safe, in the same folder under `src/Warden.CodeFixes`. Offer it only when the result
@@ -42,12 +43,23 @@ Every rule needs all of these. A pull request missing one is not ready.
    The page starts with `# WRD####: <descriptor title>` and has the same sections as the others; its first
    paragraph under `## Cause` becomes the page's description in search results. The site's sidebar and rules table
    pick the page up by themselves. README links use the site's full URL, since nuget.org shows the README.
+   Say whether the rule has a code fix in the page's `Code fix` row: a test checks it against the providers.
 8. **A demo file** in `samples/Warden.Sample`, with "Reported" and "Not reported" examples that use the real
    library. End each line that must get the warning with `// expect: WRD####`, or `// expect: WRD#### (no fix)`
    when the code fix must not be offered.
+9. **The MSBuild switches**: add the ID to
+   [`Warden.Adopt.globalconfig`](src/Warden.Analyzers/build/Warden.Adopt.globalconfig), and a security rule to
+   `WardenSecurityAsErrors` in [`Warden.Analyzers.targets`](src/Warden.Analyzers/build/Warden.Analyzers.targets).
 
-`RuleCatalogTests` and `SampleTests` fail when a rule is missing its doc page, README row, release tracking row or
-demo example.
+`RuleCatalogTests` and `SampleTests` fail when a rule is missing its doc page, README row, release tracking row,
+switch entry or demo example.
+
+### Options
+
+A rule that has to know about the user's own methods reads an `.editorconfig` option through
+[`MethodPatterns`](src/Warden/Internal/MethodPatterns.cs), as `warden.query_methods` and `warden.sql_methods` do.
+Name new options `warden.<what>`, document them in `docs/guide/configuration.md`, and test them with
+`VerifyAnalyzerWithOptionsAsync`.
 
 ## How the demo is tested
 
@@ -61,6 +73,21 @@ closes that gap: it compiles the demo against the real libraries and fails when
   or leaves a fixable case behind.
 
 Run the demo to see the effect of each rule: `dotnet run --project samples/Warden.Sample`.
+
+The demo compiles against EF Core 10 by default. CI also runs `SampleTests` against EF Core 8 and 9, since some EF
+Core methods moved between packages from one major version to the next. To do the same locally:
+
+```shell
+dotnet test tests/Warden.Analyzers.Tests -p:WardenEfCoreVersion=8.0.34 --filter "FullyQualifiedName~Warden.Tests.Sample"
+```
+
+## Real-world corpus
+
+[`corpus.yml`](.github/workflows/corpus.yml) builds the open-source applications in
+[`eng/corpus/repos.json`](eng/corpus/repos.json) with the analyzers from the current commit, every Monday and on
+demand (Actions, Corpus, Run workflow). It fails when a Warden analyzer throws (AD0001), and its summary counts the
+findings of each rule with examples. Before releasing a new rule, run it and read the examples: each one should be a
+real problem. A rule whose examples are mostly false positives is not ready.
 
 ## Documentation site
 
@@ -76,10 +103,11 @@ npm run dev
 
 ## Releasing
 
-1. Move the rules in `AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md` under `## Release x.y.z`.
-2. Update `RELEASE_NOTES.md`. It becomes the release notes on nuget.org.
-3. Raise `<Version>` in `Directory.Build.props` when the major or minor version changes.
-4. Merge into `production`. Only the `production` branch publishes:
+1. Run the corpus workflow and check that nothing crashed and the new rules' examples are real findings.
+2. Move the rules in `AnalyzerReleases.Unshipped.md` to `AnalyzerReleases.Shipped.md` under `## Release x.y.z`.
+3. Update `RELEASE_NOTES.md`. It becomes the release notes on nuget.org.
+4. Raise `<Version>` in `Directory.Build.props` when the major or minor version changes.
+5. Merge into `production`. Only the `production` branch publishes:
    - `nuget-publish.yml` builds, tests and pushes `Warden.Analyzers` to nuget.org and GitHub Packages as
      `MAJOR.MINOR.<run number>`, then tags the commit `v<version>` and creates a GitHub release with the notes.
      A push that only changes `docs/` publishes no package.

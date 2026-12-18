@@ -11,8 +11,8 @@ const repoUrl = 'https://github.com/Mwaseemzakir/Warden'
 const nugetUrl = 'https://www.nuget.org/packages/Warden.Analyzers'
 
 const description =
-  'Roslyn analyzers for .NET that catch slow Entity Framework Core queries, N+1 queries, SQL injection and ' +
-  'disabled security checks while you type and in every build. Free and open source.'
+  'Roslyn analyzers for .NET that catch slow Entity Framework Core queries, N+1 queries, DbContext misuse, SQL ' +
+  'injection, open redirects and disabled security checks while you type and in every build. Free and open source.'
 
 const rulesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../rules')
 
@@ -165,10 +165,14 @@ export default defineConfig({
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
           { text: 'Configuration', link: '/guide/configuration' },
+          { text: 'Adopting in an existing codebase', link: '/guide/adopting' },
+          { text: 'CI and code scanning', link: '/guide/ci' },
+          { text: 'Compared with built-in analyzers', link: '/guide/comparison' },
           { text: 'All rules', link: '/rules/' },
         ],
       },
       { text: 'Performance rules', items: ruleLinks('WRD1') },
+      { text: 'Reliability rules', items: ruleLinks('WRD2') },
       { text: 'Security rules', items: ruleLinks('WRD5') },
     ],
 

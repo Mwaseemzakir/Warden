@@ -37,6 +37,46 @@ public static class CSharpCodeFixVerifier<TAnalyzer, TCodeFix>
         return test.RunAsync();
     }
 
+    /// <summary>
+    /// Checks the diagnostics in <paramref name="source"/> and that the code fix turns it into <paramref name="fixedSource"/>,
+    /// with <paramref name="stubs"/> standing in for library types.
+    /// </summary>
+    public static Task VerifyCodeFixWithStubsAsync(string source, string fixedSource, params string[] stubs)
+    {
+        var test = new Test
+        {
+            TestCode = source,
+            FixedCode = fixedSource,
+        };
+
+        foreach (var stub in stubs)
+        {
+            test.TestState.Sources.Add(stub);
+            test.FixedState.Sources.Add(stub);
+        }
+
+        test.FixedState.MarkupHandling = MarkupMode.Allow;
+        return test.RunAsync();
+    }
+
+    /// <summary>Checks the diagnostics in <paramref name="source"/> and that no code fix is offered, with stubs.</summary>
+    public static Task VerifyNoCodeFixWithStubsAsync(string source, params string[] stubs)
+    {
+        var test = new Test
+        {
+            TestCode = source,
+            FixedCode = source,
+        };
+
+        foreach (var stub in stubs)
+        {
+            test.TestState.Sources.Add(stub);
+            test.FixedState.Sources.Add(stub);
+        }
+
+        return test.RunAsync();
+    }
+
     /// <summary>Checks the diagnostics in <paramref name="source"/> and that no code fix is offered for them.</summary>
     public static Task VerifyNoCodeFixAsync(string source)
     {

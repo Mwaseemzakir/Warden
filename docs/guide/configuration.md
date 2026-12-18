@@ -1,5 +1,5 @@
 ---
-description: Change the severity of Warden rules in .editorconfig, fail the build on security warnings, and suppress a warning in code or for a folder.
+description: Change the severity of Warden rules in .editorconfig, fail the build on security warnings, cover your own repository and SQL helper methods, and suppress a warning in code or for a folder.
 ---
 
 # Configuration
@@ -50,9 +50,51 @@ In the project file, or in `Directory.Build.props` for every project:
 
 ```xml
 <PropertyGroup>
-  <WarningsAsErrors>$(WarningsAsErrors);WRD5001;WRD5002;WRD5003;WRD5004;WRD5005;WRD5006;WRD5007</WarningsAsErrors>
+  <WardenSecurityAsErrors>true</WardenSecurityAsErrors>
 </PropertyGroup>
 ```
+
+Every security rule (`WRD5xxx`) then fails the build, including the ones later versions add. To pick the rules
+yourself, list them instead:
+
+```xml
+<PropertyGroup>
+  <WarningsAsErrors>$(WarningsAsErrors);WRD5001;WRD5003</WarningsAsErrors>
+</PropertyGroup>
+```
+
+## Add Warden to a large codebase
+
+```xml
+<PropertyGroup>
+  <WardenMode>adopt</WardenMode>
+</PropertyGroup>
+```
+
+Every rule becomes a suggestion: visible in the IDE, quiet in the build. With `WardenSecurityAsErrors` as well, the
+security rules still fail the build and only the others become suggestions. [Adopting in an existing codebase](./adopting)
+explains how to turn the rules back on one at a time.
+
+## Tell Warden about your own data access methods
+
+Warden knows Entity Framework Core, Dapper and ADO.NET. If your code reaches the database through methods of its
+own, such as a repository or a SQL helper, name them in `.editorconfig` and the rules cover them too:
+
+```ini
+[*.cs]
+# WRD1003: these methods run a database query, so calling them in a loop is an N+1 query.
+warden.query_methods = OrderRepository.Get*, IReadModel.*
+
+# WRD5001: these methods take SQL text, so the string passed to them must not have values inserted.
+warden.sql_methods = SqlHelper.Run*, MyCompany.Data.Db.Execute
+```
+
+Each entry is a method name, `Type.Method` or `Namespace.Type.Method`, and may use `*` as a wildcard. Separate entries
+with commas, semicolons or spaces. A type name also matches the types that inherit from it or implement it, so
+`IReadModel.*` covers every class that implements `IReadModel`.
+
+For a method in `warden.sql_methods`, Warden checks the string parameter named `sql`, `query`, `commandText` or
+`cmdText`, or else the first `string` parameter.
 
 ## Suppress one warning
 

@@ -32,4 +32,25 @@ public static class CSharpAnalyzerVerifier<TAnalyzer>
 
         return test.RunAsync();
     }
+
+    /// <summary>
+    /// Like <see cref="VerifyAnalyzerAsync"/>, with <paramref name="editorConfig"/> lines, such as
+    /// <c>warden.query_methods = IOrderRepository.GetById</c>, in an .editorconfig that applies to every file.
+    /// </summary>
+    public static Task VerifyAnalyzerWithOptionsAsync(string source, string editorConfig, params string[] stubs)
+    {
+        var test = new CSharpCodeFixTest<TAnalyzer, EmptyCodeFixProvider, DefaultVerifier>
+        {
+            TestCode = source,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
+        };
+
+        foreach (var stub in stubs)
+        {
+            test.TestState.Sources.Add(stub);
+        }
+
+        test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", "root = true\n\n[*]\n" + editorConfig + "\n"));
+        return test.RunAsync();
+    }
 }

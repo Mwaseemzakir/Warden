@@ -11,7 +11,7 @@
 
   <!-- Package metadata. The publish workflow overrides Version with MAJOR.MINOR.<run number>. -->
   <PropertyGroup>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Muhammad Waseem</Authors>
     <Copyright>Muhammad Waseem - $([System.DateTime]::Now.Year)</Copyright>
     <NeutralLanguage>en</NeutralLanguage>

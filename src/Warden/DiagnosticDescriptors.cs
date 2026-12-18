@@ -54,6 +54,115 @@ internal static class DiagnosticDescriptors
             + "Under load the machine runs out of sockets and requests fail with SocketException. "
             + "Reuse one client: inject it with IHttpClientFactory (AddHttpClient) or keep a static instance with a SocketsHttpHandler.");
 
+    public static readonly DiagnosticDescriptor MultipleCollectionIncludes = Create(
+        DiagnosticIds.MultipleCollectionIncludes,
+        title: "Query includes several collections in one SQL query",
+        messageFormat: "This query includes '{0}' and '{1}', two collections, in one SQL query, so the database returns every combination of their rows; add AsSplitQuery() to load each collection with its own query",
+        category: DiagnosticCategories.Performance,
+        description: "A single SQL query joins every included collection. Two sibling collections multiply: a blog with 100 posts and 50 contributors "
+            + "comes back as 5,000 rows, each repeating the blog's columns (a cartesian explosion). AsSplitQuery() loads each collection with a separate query. "
+            + "Entity Framework Core only logs a warning about this when the query runs.");
+
+    public static readonly DiagnosticDescriptor LoadedToUpdateOrDelete = Create(
+        DiagnosticIds.LoadedToUpdateOrDelete,
+        title: "Entities are loaded only to be changed or deleted",
+        messageFormat: "{0} loads every matching entity into memory only to {1} it, then sends one statement per entity; use '{2}' to do it in one SQL statement",
+        category: DiagnosticCategories.Performance,
+        description: "Loading entities to set a property or delete them reads every row, tracks every entity, and sends one UPDATE or DELETE per row. "
+            + "ExecuteUpdate and ExecuteDelete (Entity Framework Core 7 and later) send one statement and load nothing. "
+            + "They bypass the change tracker, so they do not run SaveChanges interceptors or update entities already loaded.");
+
+    public static readonly DiagnosticDescriptor DbContextUsedConcurrently = Create(
+        DiagnosticIds.DbContextUsedConcurrently,
+        title: "DbContext runs several operations at the same time",
+        messageFormat: "'{0}' runs several operations on the same DbContext '{1}' at the same time, which throws InvalidOperationException; await them one after another, or give each its own context from IDbContextFactory",
+        category: DiagnosticCategories.Reliability,
+        description: "A DbContext is not thread-safe and supports one operation at a time. Starting several async queries on one context and awaiting them "
+            + "together with Task.WhenAll throws \"A second operation was started on this context instance before a previous operation completed\", "
+            + "often only under load, when the operations really overlap.");
+
+    public static readonly DiagnosticDescriptor DbContextCapturedBySingleton = Create(
+        DiagnosticIds.DbContextCapturedBySingleton,
+        title: "Singleton takes a DbContext",
+        messageFormat: "'{0}' is registered as a singleton but its constructor takes '{1}', so one DbContext is shared by every request and thread; inject IDbContextFactory<{1}> or IServiceScopeFactory and create a context for each operation",
+        category: DiagnosticCategories.Reliability,
+        description: "AddDbContext registers the context as scoped: one per request. A singleton that takes it in its constructor keeps the first one forever. "
+            + "Concurrent requests then share it, which throws, and it caches every entity it ever loaded. A hosted service (AddHostedService) is a singleton too. "
+            + "ASP.NET Core checks for this only in development, and not for services created on a background thread.");
+
+    public static readonly DiagnosticDescriptor UntranslatableQueryMember = Create(
+        DiagnosticIds.UntranslatableQueryMember,
+        title: "Query uses a member that cannot be translated to SQL",
+        messageFormat: "'{0}' cannot be translated to SQL, so this query throws InvalidOperationException when it runs; {1}",
+        category: DiagnosticCategories.Reliability,
+        description: "Entity Framework Core translates a query's filters and sort keys to SQL. Your own methods, computed or [NotMapped] properties, and the "
+            + "StringComparison overloads of string methods have no SQL translation, so the query compiles and then throws \"could not be translated\" at run time.");
+
+    public static readonly DiagnosticDescriptor StaticHttpClientIgnoresDns = Create(
+        DiagnosticIds.StaticHttpClientIgnoresDns,
+        title: "Static HttpClient never sees DNS changes",
+        messageFormat: "This static HttpClient keeps its connections open forever, so it keeps calling the old server after a DNS change or failover; give it a SocketsHttpHandler with PooledConnectionLifetime set",
+        category: DiagnosticCategories.Reliability,
+        description: "A shared HttpClient avoids running out of sockets, but its connections stay open as long as they are used, and DNS is looked up only when a "
+            + "connection opens. After a deployment slot swap, a failover or a load balancer change, the client keeps sending requests to the old address. "
+            + "PooledConnectionLifetime closes connections after a set time so DNS is looked up again.");
+
+    public static readonly DiagnosticDescriptor MiddlewareOrder = Create(
+        DiagnosticIds.MiddlewareOrder,
+        title: "Middleware is added in the wrong order",
+        messageFormat: "'{0}' is added after '{1}', {2}; add '{0}' before '{1}'",
+        category: DiagnosticCategories.Reliability,
+        description: "ASP.NET Core runs middleware in the order it is added. Authentication must run before authorization, or every request is anonymous when it is "
+            + "authorized. CORS must run before authorization, or browsers get a 401 without CORS headers and block the response.");
+
+    public static readonly DiagnosticDescriptor OpenRedirect = Create(
+        DiagnosticIds.OpenRedirect,
+        title: "Redirect to a URL from the request",
+        messageFormat: "'{0}' redirects to '{1}', which comes from the request, so a link to this site can send users to any website (open redirect); use LocalRedirect, or check the URL with Url.IsLocalUrl first",
+        category: DiagnosticCategories.Security,
+        description: "A redirect target taken from the request, such as a returnUrl parameter, lets attackers build links on your domain that land on their site, "
+            + "a convincing start for phishing, especially after sign-in. LocalRedirect and Url.IsLocalUrl accept only URLs on this site.");
+
+    public static readonly DiagnosticDescriptor EntityBoundFromRequest = Create(
+        DiagnosticIds.EntityBoundFromRequest,
+        title: "Entity bound from the request is saved",
+        messageFormat: "'{0}' is bound from the request and saved with '{1}', so a client can set any of its properties, including ones it should not change; bind a model with only the editable fields and copy them onto the entity",
+        category: DiagnosticCategories.Security,
+        description: "Model binding fills every public property it finds in the request. When the bound object is an Entity Framework Core entity and is passed to "
+            + "Add, Update or Attach, a client can set fields the form never showed, such as an owner ID, a price or an IsAdmin flag (overposting, or mass assignment).");
+
+    public static readonly DiagnosticDescriptor ForwardedHeadersFromAnyone = Create(
+        DiagnosticIds.ForwardedHeadersFromAnyone,
+        title: "Forwarded headers are accepted from any client",
+        messageFormat: "Clearing both KnownProxies and '{0}' makes the app trust X-Forwarded-For and X-Forwarded-Proto from any client, so anyone can fake their IP address and scheme; add your proxy's address instead",
+        category: DiagnosticCategories.Security,
+        description: "The forwarded headers middleware replaces the client IP address and scheme with values from X-Forwarded-* headers, but only for requests "
+            + "from known proxies. With both lists empty, every client is trusted: attackers set their own IP address to get past IP rate limits, allow lists and audit logs.");
+
+    public static readonly DiagnosticDescriptor HttpsMetadataNotRequired = Create(
+        DiagnosticIds.HttpsMetadataNotRequired,
+        title: "Authentication metadata is allowed over HTTP outside development",
+        messageFormat: "'RequireHttpsMetadata = false' lets the app download signing keys over plain HTTP, so anyone on the network can replace them and sign their own tokens; set it only in development",
+        category: DiagnosticCategories.Security,
+        description: "JWT bearer and OpenID Connect authentication download the identity provider's signing keys from its metadata address. Over HTTP, an attacker on "
+            + "the network can serve their own keys, and the app then accepts tokens the attacker signed.");
+
+    public static readonly DiagnosticDescriptor ExceptionDetailsReturned = Create(
+        DiagnosticIds.ExceptionDetailsReturned,
+        title: "Exception details are returned to the client",
+        messageFormat: "'{0}' sends exception details to the client, which can reveal SQL, table names, file paths, server names and internal code; log the exception and return a generic message",
+        category: DiagnosticCategories.Security,
+        description: "Messages of database, network and file exceptions, and every stack trace, describe how the application works inside. Returned in a response, "
+            + "they help attackers plan the next request. Log the exception and send a message written for the client.");
+
+    public static readonly DiagnosticDescriptor ConnectionStringPassword = Create(
+        DiagnosticIds.ConnectionStringPassword,
+        title: "Connection string password is written in the source code",
+        messageFormat: "This connection string contains a password written in the source code, so anyone who can read the code can connect to the database; load it from configuration or a secret store",
+        category: DiagnosticCategories.Security,
+        description: "A password in the source code is in every clone, fork, build log and decompiled assembly, and it cannot be changed without a release. "
+            + "Read the connection string from configuration, user secrets in development, and a secret store or managed identity in production.");
+
     public static readonly DiagnosticDescriptor HardCodedSigningKey = Create(
         DiagnosticIds.HardCodedSigningKey,
         title: "Token signing key is written in the source code",

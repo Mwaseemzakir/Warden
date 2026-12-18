@@ -9,6 +9,14 @@ public sealed class Customer
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public List<Order> Orders { get; set; } = [];
+    public List<Address> Addresses { get; set; } = [];
+}
+
+public sealed class Address
+{
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public string City { get; set; } = string.Empty;
 }
 
 public sealed class Order
@@ -19,6 +27,9 @@ public sealed class Order
     public bool IsOpen { get; set; }
     public decimal Total { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Computed in C#, so not a column: a query cannot filter on it in SQL.</summary>
+    public bool IsLarge => Total > 100m;
 }
 
 public sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)

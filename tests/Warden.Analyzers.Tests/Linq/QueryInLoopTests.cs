@@ -269,4 +269,91 @@ public class QueryInLoopTests
                 }
             """);
     }
+
+    // Configured query methods (warden.query_methods)
+
+    private const string Repository = """
+        interface ICustomerRepository
+        {
+            Customer GetById(int id);
+            System.Threading.Tasks.Task<Customer> FindAsync(int id);
+        }
+
+        class CustomerRepository : ICustomerRepository
+        {
+            public Customer GetById(int id) => null;
+            public System.Threading.Tasks.Task<Customer> FindAsync(int id) => null;
+        }
+        """;
+
+    [Fact]
+    public async Task Configured_interface_method_is_reported_on_every_implementation()
+    {
+        await Verify.VerifyAnalyzerWithOptionsAsync(
+            Code("""
+                void Run(List<Order> orders, CustomerRepository repository)
+                {
+                    foreach (var order in orders)
+                    {
+                        var customer = repository.{|WRD1003:GetById(order.CustomerId)|};
+                    }
+                }
+            """),
+            "warden.query_methods = ICustomerRepository.GetById",
+            Stubs.EntityFrameworkCore,
+            Repository);
+    }
+
+    [Fact]
+    public async Task Configured_wildcard_matches_async_methods()
+    {
+        await Verify.VerifyAnalyzerWithOptionsAsync(
+            Code("""
+                async Task Run(List<Order> orders, ICustomerRepository repository)
+                {
+                    foreach (var order in orders)
+                    {
+                        var customer = await repository.{|WRD1003:FindAsync(order.CustomerId)|};
+                    }
+                }
+            """),
+            "warden.query_methods = *Repository.Find*, Other.Method",
+            Stubs.EntityFrameworkCore,
+            Repository);
+    }
+
+    [Fact]
+    public async Task Repository_method_is_not_reported_without_configuration()
+    {
+        await Verify.VerifyAnalyzerAsync(
+            Code("""
+                void Run(List<Order> orders, ICustomerRepository repository)
+                {
+                    foreach (var order in orders)
+                    {
+                        var customer = repository.GetById(order.CustomerId);
+                    }
+                }
+            """),
+            Stubs.EntityFrameworkCore,
+            Repository);
+    }
+
+    [Fact]
+    public async Task Configured_method_that_does_not_use_the_loop_is_not_reported()
+    {
+        await Verify.VerifyAnalyzerWithOptionsAsync(
+            Code("""
+                void Run(List<Order> orders, ICustomerRepository repository)
+                {
+                    foreach (var order in orders)
+                    {
+                        var admin = repository.GetById(1);
+                    }
+                }
+            """),
+            "warden.query_methods = ICustomerRepository.GetById",
+            Stubs.EntityFrameworkCore,
+            Repository);
+    }
 }
