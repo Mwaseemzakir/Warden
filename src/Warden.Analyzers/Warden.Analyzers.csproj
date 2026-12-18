@@ -17,9 +17,9 @@
 
     <PackageId>Warden.Analyzers</PackageId>
     <!-- nuget.org search weighs the title, description and tags, so they name what people search for. -->
-    <Title>Warden.Analyzers: EF Core performance and .NET security analyzers</Title>
-    <Description>Roslyn analyzers that catch slow Entity Framework Core queries and security holes in .NET code while you type and in every build. Finds queries that load whole tables into memory, N+1 queries in loops, SaveChanges in loops, HttpClient created per request, SQL injection in Dapper and ADO.NET, CORS that lets any website act as your users, disabled JWT checks, hard-coded JWT signing keys, EF Core sensitive data logging and the developer exception page left on in production, and disabled TLS certificate validation. Nothing to configure: add the package and build.</Description>
-    <PackageTags>analyzers;roslyn;roslyn-analyzer;analyzer;code-analysis;static-analysis;linter;code-quality;sast;linq;iqueryable;entity-framework-core;entityframeworkcore;efcore;ef-core;dbcontext;savechanges;n+1;performance;httpclient;ihttpclientfactory;security;sql-injection;dapper;ado.net;aspnetcore;asp.net-core;cors;jwt;jwt-bearer;secrets;tls;owasp;code-fix;dotnet;csharp</PackageTags>
+    <Title>Warden.Analyzers: EF Core performance, reliability and .NET security analyzers</Title>
+    <Description>Roslyn analyzers that catch slow Entity Framework Core queries and security holes in .NET code while you type and in every build. Finds queries that load whole tables into memory, N+1 queries in loops, SaveChanges in loops, cartesian explosion from several Include calls, entities loaded only to be deleted, a DbContext used from several threads or captured by a singleton, LINQ that EF Core cannot translate to SQL, static HttpClient that ignores DNS changes, middleware in the wrong order, SQL injection in Dapper and ADO.NET, open redirects, over-posting, CORS that lets any website act as your users, disabled JWT checks, hard-coded JWT signing keys and database passwords, exception details returned to clients, forwarded headers trusted from anyone, EF Core sensitive data logging and the developer exception page left on in production, and disabled TLS certificate validation. Code fixes for many rules. Nothing to configure: add the package and build. WardenSecurityAsErrors and an adopt mode for existing codebases are one MSBuild property away.</Description>
+    <PackageTags>analyzers;roslyn;roslyn-analyzer;analyzer;code-analysis;static-analysis;linter;code-quality;sast;linq;iqueryable;entity-framework-core;entityframeworkcore;efcore;ef-core;dbcontext;savechanges;n+1;cartesian-explosion;split-query;executeupdate;performance;reliability;httpclient;ihttpclientfactory;dns;security;sql-injection;open-redirect;over-posting;mass-assignment;dapper;ado.net;aspnetcore;asp.net-core;middleware;cors;jwt;jwt-bearer;secrets;connection-string;tls;owasp;sarif;code-fix;dotnet;csharp</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- Directory.Build.targets turns the latest section of this file into plain-text release notes for nuget.org. -->
@@ -36,6 +36,9 @@
     <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
     <!-- Rendered from docs/public/logo.svg, which the documentation site uses too. -->
     <None Include="..\..\docs\public\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <!-- MSBuild switches: WardenSecurityAsErrors and WardenMode=adopt. NuGet imports build/<PackageId>.targets. -->
+    <None Include="build\Warden.Analyzers.targets" Pack="true" PackagePath="build" />
+    <None Include="build\Warden.Adopt.globalconfig" Pack="true" PackagePath="build" />
   </ItemGroup>
 
   <Target Name="_AddAnalyzersToPackage">

@@ -1,0 +1,33 @@
+# Warden adopt mode: <WardenMode>adopt</WardenMode> in the project file.
+# Every Warden rule is a suggestion, shown in the IDE but not in the build output.
+#
+# The level is below that of any global config you write yourself (100 by default), and .editorconfig files always
+# win over global configs, so your own severities still apply: set a rule back to warning to turn it on.
+is_global = true
+global_level = -1
+
+dotnet_diagnostic.WRD1001.severity = suggestion
+dotnet_diagnostic.WRD1002.severity = suggestion
+dotnet_diagnostic.WRD1003.severity = suggestion
+dotnet_diagnostic.WRD1004.severity = suggestion
+dotnet_diagnostic.WRD1005.severity = suggestion
+dotnet_diagnostic.WRD1006.severity = suggestion
+dotnet_diagnostic.WRD1007.severity = suggestion
+dotnet_diagnostic.WRD2001.severity = suggestion
+dotnet_diagnostic.WRD2002.severity = suggestion
+dotnet_diagnostic.WRD2003.severity = suggestion
+dotnet_diagnostic.WRD2004.severity = suggestion
+dotnet_diagnostic.WRD2005.severity = suggestion
+dotnet_diagnostic.WRD5001.severity = suggestion
+dotnet_diagnostic.WRD5002.severity = suggestion
+dotnet_diagnostic.WRD5003.severity = suggestion
+dotnet_diagnostic.WRD5004.severity = suggestion
+dotnet_diagnostic.WRD5005.severity = suggestion
+dotnet_diagnostic.WRD5006.severity = suggestion
+dotnet_diagnostic.WRD5007.severity = suggestion
+dotnet_diagnostic.WRD5008.severity = suggestion
+dotnet_diagnostic.WRD5009.severity = suggestion
+dotnet_diagnostic.WRD5010.severity = suggestion
+dotnet_diagnostic.WRD5011.severity = suggestion
+dotnet_diagnostic.WRD5012.severity = suggestion
+dotnet_diagnostic.WRD5013.severity = suggestion

@@ -197,4 +197,48 @@ public class SqlBuiltFromStringsTests
                 string Greeting(string name) => $"Hello {name}";
             """);
     }
+
+    // Configured SQL methods (warden.sql_methods)
+
+    private const string SqlHelper = """
+        static class Sql
+        {
+            public static int Run(this System.Data.IDbConnection connection, string sql) => 0;
+            public static int RunWithTimeout(int timeout, string query) => 0;
+            public static int Log(string message) => 0;
+        }
+        """;
+
+    [Fact]
+    public async Task Configured_helper_is_reported()
+    {
+        await Verify.VerifyAnalyzerWithOptionsAsync(
+            Code("""
+                int Delete(IDbConnection db, string name) =>
+                    db.Run({|WRD5001:$"DELETE FROM Users WHERE Name = '{name}'"|});
+
+                int Count(string table) =>
+                    Sql.RunWithTimeout(30, {|WRD5001:"SELECT COUNT(*) FROM " + table|});
+            """),
+            "warden.sql_methods = Sql.Run*",
+            Stubs.Dapper,
+            Stubs.SqlClient,
+            SqlHelper);
+    }
+
+    [Fact]
+    public async Task Unconfigured_helper_is_not_reported()
+    {
+        await Verify.VerifyAnalyzerWithOptionsAsync(
+            Code("""
+                int Delete(IDbConnection db, string name) =>
+                    db.Run($"DELETE FROM Users WHERE Name = '{name}'");
+
+                int Note(string name) => Sql.Log("Deleted " + name);
+            """),
+            "warden.sql_methods = Sql.RunWithTimeout",
+            Stubs.Dapper,
+            Stubs.SqlClient,
+            SqlHelper);
+    }
 }

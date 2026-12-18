@@ -5,8 +5,16 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
-WRD1004 | Performance | Warning | SaveChangesInLoopAnalyzer
-WRD1005 | Performance | Warning | HttpClientCreatedPerUseAnalyzer
-WRD5005 | Security | Warning | HardCodedSigningKeyAnalyzer
-WRD5006 | Security | Warning | SensitiveDataLoggingEnabledAnalyzer
-WRD5007 | Security | Warning | DeveloperExceptionPageEnabledAnalyzer
+WRD1006 | Performance | Warning | MultipleCollectionIncludesAnalyzer
+WRD1007 | Performance | Warning | LoadedToUpdateOrDeleteAnalyzer
+WRD2001 | Reliability | Warning | DbContextUsedConcurrentlyAnalyzer
+WRD2002 | Reliability | Warning | DbContextCapturedBySingletonAnalyzer
+WRD2003 | Reliability | Warning | UntranslatableQueryMemberAnalyzer
+WRD2004 | Reliability | Warning | StaticHttpClientIgnoresDnsAnalyzer
+WRD2005 | Reliability | Warning | MiddlewareOrderAnalyzer
+WRD5008 | Security | Warning | OpenRedirectAnalyzer
+WRD5009 | Security | Warning | EntityBoundFromRequestAnalyzer
+WRD5010 | Security | Warning | ForwardedHeadersFromAnyoneAnalyzer
+WRD5011 | Security | Warning | HttpsMetadataNotRequiredAnalyzer
+WRD5012 | Security | Warning | ExceptionDetailsReturnedAnalyzer
+WRD5013 | Security | Warning | ConnectionStringPasswordAnalyzer

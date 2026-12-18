@@ -10,7 +10,14 @@ namespace Warden.Sample.Performance;
 /// </summary>
 public static class Wrd1005HttpClientCreatedPerUse
 {
-    private static readonly HttpClient SharedClient = new() { Timeout = TimeSpan.FromSeconds(10) };
+    /// <summary>
+    /// One client for the whole app. Its handler closes connections after two minutes, so DNS changes are picked up
+    /// (a static client with the default handler never sees them: WRD2004).
+    /// </summary>
+    private static readonly HttpClient SharedClient = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) })
+    {
+        Timeout = TimeSpan.FromSeconds(10),
+    };
 
     /// <summary>Recycles connections every two minutes, so DNS changes are picked up.</summary>
     private static readonly SocketsHttpHandler SharedHandler = new() { PooledConnectionLifetime = TimeSpan.FromMinutes(2) };

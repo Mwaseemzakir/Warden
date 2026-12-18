@@ -50,6 +50,18 @@ internal static class OperationExtensions
     /// True when <paramref name="value"/> is a lambda or anonymous method whose only statement is <c>return true</c>,
     /// such as <c>_ =&gt; true</c> or <c>(a, b, c, d) =&gt; { return true; }</c>.
     /// </summary>
+    /// <summary>The lambda or anonymous method in <paramref name="value"/>, through any conversion or delegate creation.</summary>
+    public static IAnonymousFunctionOperation? GetLambda(this IOperation value)
+    {
+        var operation = value.SkipImplicitConversions();
+        if (operation is IDelegateCreationOperation delegateCreation)
+        {
+            operation = delegateCreation.Target;
+        }
+
+        return operation as IAnonymousFunctionOperation;
+    }
+
     public static bool IsLambdaThatAlwaysReturnsTrue(this IOperation value)
     {
         var operation = value.SkipImplicitConversions();
@@ -73,6 +85,107 @@ internal static class OperationExtensions
 
         return operation;
     }
+
+    /// <summary>
+    /// The value a local variable was declared with, when the declaration is in the same file:
+    /// <c>var sql = $"..."; connection.Query(sql);</c> gives the interpolated string.
+    /// </summary>
+    public static IOperation? GetLocalInitializer(this ILocalReferenceOperation localReference)
+    {
+        var declarator = localReference.Local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as VariableDeclaratorSyntax;
+        if (declarator?.Initializer is not { } initializer
+            || localReference.SemanticModel is not { } model
+            || initializer.SyntaxTree != model.SyntaxTree)
+        {
+            return null;
+        }
+
+        return model.GetOperation(initializer.Value);
+    }
+
+    /// <summary>
+    /// The call made on the result of <paramref name="call"/>, as the next link of a chain:
+    /// for <c>q.Include(a).Include(b)</c>, the call that consumes <c>Include(a)</c> is <c>Include(b)</c>.
+    /// </summary>
+    public static IInvocationOperation? GetConsumingCall(this IOperation call)
+    {
+        var current = call;
+        var parent = call.Parent;
+        while (parent is IConversionOperation { IsImplicit: true })
+        {
+            current = parent;
+            parent = parent.Parent;
+        }
+
+        if (parent is IArgumentOperation argument
+            && argument.Parent is IInvocationOperation { TargetMethod.IsExtensionMethod: true } extension
+            && extension.Arguments.Length > 0
+            && extension.Arguments[0] == argument)
+        {
+            return extension;
+        }
+
+        return parent is IInvocationOperation instanceCall && instanceCall.Instance == current ? instanceCall : null;
+    }
+
+    /// <summary>
+    /// The body <paramref name="operation"/> runs in: the nearest lambda, anonymous method or local function around it,
+    /// or else the whole method.
+    /// </summary>
+    public static IOperation GetExecutableBody(this IOperation operation)
+    {
+        var current = operation;
+        while (current.Parent is not null)
+        {
+            if (current.Parent is IAnonymousFunctionOperation or ILocalFunctionOperation)
+            {
+                return current.Parent;
+            }
+
+            current = current.Parent;
+        }
+
+        return current;
+    }
+
+    /// <summary>
+    /// Every operation in <paramref name="body"/> that runs in that body itself, skipping lambdas, anonymous methods
+    /// and local functions inside it.
+    /// </summary>
+    public static System.Collections.Generic.IEnumerable<IOperation> DescendantsInSameBody(this IOperation body)
+    {
+        var stack = new System.Collections.Generic.Stack<IOperation>();
+        foreach (var child in body.ChildOperations)
+        {
+            stack.Push(child);
+        }
+
+        while (stack.Count > 0)
+        {
+            var current = stack.Pop();
+            yield return current;
+            if (current is IAnonymousFunctionOperation or ILocalFunctionOperation)
+            {
+                continue;
+            }
+
+            foreach (var child in current.ChildOperations)
+            {
+                stack.Push(child);
+            }
+        }
+    }
+
+    /// <summary>The symbol a simple reference names: a local, parameter, field or property.</summary>
+    public static ISymbol? GetReferencedSymbol(this IOperation operation) =>
+        operation.SkipImplicitConversions() switch
+        {
+            ILocalReferenceOperation local => local.Local,
+            IParameterReferenceOperation parameter => parameter.Parameter,
+            IFieldReferenceOperation field => field.Field,
+            IPropertyReferenceOperation { Arguments.Length: 0 } property => property.Property,
+            _ => null,
+        };
 
     /// <summary>True when <paramref name="operation"/> or any operation inside it reads the given local variable.</summary>
     public static bool References(this IOperation operation, ILocalSymbol local)

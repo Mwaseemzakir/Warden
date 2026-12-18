@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    MSBuild switches for Warden.Analyzers. NuGet imports this file into every project that references the package,
+    after the project file, so the switches can be set in the project file or in Directory.Build.props.
+
+      <WardenSecurityAsErrors>true</WardenSecurityAsErrors>
+        Every security rule (WRD5xxx) fails the build. Rules added in later versions are included when you update.
+
+      <WardenMode>adopt</WardenMode>
+        Every Warden rule becomes a suggestion: shown in the IDE, not in the build output. For adding Warden to a large
+        codebase and fixing the findings over time. Severities set in .editorconfig still win, so rules can be turned
+        back on one by one. With WardenSecurityAsErrors as well, the security rules are errors and the rest suggestions.
+
+    https://mwaseemzakir.github.io/Warden/guide/configuration
+  -->
+
+  <PropertyGroup Condition="'$(WardenSecurityAsErrors)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);WRD5001;WRD5002;WRD5003;WRD5004;WRD5005;WRD5006;WRD5007;WRD5008;WRD5009;WRD5010;WRD5011;WRD5012;WRD5013</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    EditorConfigFiles, not GlobalAnalyzerConfigFiles: the SDK copies GlobalAnalyzerConfigFiles into EditorConfigFiles
+    before package targets are imported, so an item added here would be ignored. "is_global = true" in the file is what
+    makes the compiler treat it as a global config.
+  -->
+  <ItemGroup Condition="'$(WardenMode)' == 'adopt'">
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)Warden.Adopt.globalconfig" />
+  </ItemGroup>
+</Project>

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using Warden.Internal;
@@ -23,6 +22,7 @@ namespace Warden.Security;
 /// Entity Framework Core's raw SQL methods (FromSqlRaw, ExecuteSqlRaw) are not covered here:
 /// EF Core ships its own analyzer for them.
 /// Values that cannot carry SQL (numbers, dates, GUIDs, enums, constants) are not reported.
+/// Methods named in the <c>warden.sql_methods</c> option, such as your own SQL helpers, are checked too.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
@@ -43,7 +43,8 @@ public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
                 operationContext =>
                 {
                     var call = (IInvocationOperation)operationContext.Operation;
-                    AnalyzeArguments(operationContext, call.TargetMethod, call.Arguments, call.TargetMethod.Name, commandInterface);
+                    var sqlMethods = MethodPatterns.Read(operationContext.Options, call.Syntax.SyntaxTree, MethodPatterns.SqlMethodsKey);
+                    AnalyzeArguments(operationContext, call.TargetMethod, call.Arguments, call.TargetMethod.Name, commandInterface, sqlMethods);
                 },
                 OperationKind.Invocation);
 
@@ -53,7 +54,7 @@ public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
                     var creation = (IObjectCreationOperation)operationContext.Operation;
                     if (creation.Constructor is { } constructor)
                     {
-                        AnalyzeArguments(operationContext, constructor, creation.Arguments, constructor.ContainingType.Name, commandInterface);
+                        AnalyzeArguments(operationContext, constructor, creation.Arguments, constructor.ContainingType.Name, commandInterface, sqlMethods: null);
                     }
                 },
                 OperationKind.ObjectCreation);
@@ -72,13 +73,14 @@ public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
         IMethodSymbol method,
         ImmutableArray<IArgumentOperation> arguments,
         string apiName,
-        INamedTypeSymbol? commandInterface)
+        INamedTypeSymbol? commandInterface,
+        MethodPatterns? sqlMethods)
     {
         foreach (var argument in arguments)
         {
             if (argument.Parameter is { } parameter
                 && parameter.Type.SpecialType == SpecialType.System_String
-                && TakesSql(method, parameter, commandInterface)
+                && (TakesSql(method, parameter, commandInterface) || IsConfiguredSqlParameter(method, parameter, sqlMethods))
                 && InsertsValues(argument.Value))
             {
                 Report(context, argument.Value, apiName);
@@ -112,6 +114,25 @@ public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
             && parameter.Name is "cmdText" or "commandText";
     }
 
+    /// <summary>
+    /// A method named in the <c>warden.sql_methods</c> option: its parameter named sql, query, commandText or cmdText,
+    /// or else its first string parameter, takes SQL.
+    /// </summary>
+    private static bool IsConfiguredSqlParameter(IMethodSymbol method, IParameterSymbol parameter, MethodPatterns? sqlMethods)
+    {
+        if (sqlMethods is null || sqlMethods.IsEmpty || !sqlMethods.Matches(method))
+        {
+            return false;
+        }
+
+        var parameters = (method.ReducedFrom ?? method).Parameters;
+        var named = parameters.FirstOrDefault(p => p.Type.SpecialType == SpecialType.System_String
+            && p.Name is "sql" or "query" or "commandText" or "cmdText");
+        var sqlParameter = named ?? parameters.FirstOrDefault(p => p.Type.SpecialType == SpecialType.System_String
+            && !(method.IsExtensionMethod && p.Ordinal == 0));
+        return sqlParameter is not null && sqlParameter.Ordinal == parameter.Ordinal;
+    }
+
     private static void Report(OperationAnalysisContext context, IOperation value, string apiName)
     {
         context.ReportDiagnostic(Diagnostic.Create(
@@ -134,24 +155,11 @@ public sealed class SqlBuiltFromStringsAnalyzer : DiagnosticAnalyzer
 
         if (operation is ILocalReferenceOperation localReference)
         {
-            var initializer = GetInitializer(localReference);
+            var initializer = localReference.GetLocalInitializer();
             return initializer is not null && BuildsFromUnsafeValues(initializer.SkipImplicitConversions());
         }
 
         return BuildsFromUnsafeValues(operation);
-    }
-
-    private static IOperation? GetInitializer(ILocalReferenceOperation localReference)
-    {
-        var declarator = localReference.Local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as VariableDeclaratorSyntax;
-        if (declarator?.Initializer is not { } initializer
-            || localReference.SemanticModel is not { } model
-            || initializer.SyntaxTree != model.SyntaxTree)
-        {
-            return null;
-        }
-
-        return model.GetOperation(initializer.Value);
     }
 
     private static bool BuildsFromUnsafeValues(IOperation operation)

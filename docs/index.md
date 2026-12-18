@@ -2,7 +2,7 @@
 layout: home
 title: Warden, Roslyn analyzers for EF Core performance and .NET security
 titleTemplate: false
-description: Free Roslyn analyzers for .NET that find slow Entity Framework Core queries, N+1 queries, SQL injection, hard-coded JWT keys and disabled security checks while you type.
+description: Free Roslyn analyzers for .NET that find slow Entity Framework Core queries, N+1 queries, DbContext misuse, SQL injection, open redirects, hard-coded secrets and disabled security checks while you type.
 
 hero:
   name: Warden
@@ -24,15 +24,21 @@ hero:
 
 features:
   - title: Entity Framework Core performance
-    details: Queries that load whole tables into memory, delegates that silently turn off SQL translation, N+1 queries in loops, and SaveChanges on every iteration.
+    details: Queries that load whole tables into memory, N+1 queries in loops, SaveChanges on every iteration, cartesian explosion from several includes, and rows loaded only to be deleted.
     link: /rules/#performance
     linkText: Performance rules
+  - title: Failures that only show in production
+    details: A DbContext shared between threads or held by a singleton, LINQ that cannot be translated to SQL, a static HttpClient that never sees DNS changes, and middleware in the wrong order.
+    link: /rules/#reliability
+    linkText: Reliability rules
   - title: ASP.NET Core security
-    details: SQL injection in Dapper and ADO.NET, CORS open to every website, JWT checks turned off, hard-coded signing keys, and TLS validation disabled.
+    details: SQL injection in Dapper and ADO.NET, open redirects, over-posting, CORS open to every website, JWT checks turned off, hard-coded keys and passwords, and TLS validation disabled.
     link: /rules/#security
     linkText: Security rules
   - title: In the IDE and in CI
-    details: Warnings appear in Visual Studio, Rider and VS Code as you type, and in dotnet build, so a pull request cannot slip them through.
+    details: Warnings appear in Visual Studio, Rider and VS Code as you type, in dotnet build, and in GitHub code scanning, so a pull request cannot slip them through.
+    link: /guide/ci
+    linkText: CI and code scanning
   - title: Few false positives
     details: Every rule is tested against the real libraries, and against the code it must not report. A warning from Warden is worth reading.
 ---
@@ -64,4 +70,5 @@ IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("my-super-sec
 //                  can read the code can create valid tokens for any user
 ```
 
-See [all rules](./rules/), or [configure](./guide/configuration) their severity.
+See [all rules](./rules/), [configure](./guide/configuration) their severity, or [add Warden to an existing
+codebase](./guide/adopting) one rule at a time.

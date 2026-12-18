@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    A demo of every Warden rule against the real libraries: EF Core, Dapper, SqlClient, ASP.NET Core CORS and JWT.
+    A demo of every Warden rule against the real libraries: EF Core, Dapper, SqlClient, ASP.NET Core MVC, CORS and JWT.
     Open it in an IDE to see the warnings and lightbulb fixes, or run `dotnet build samples/Warden.Sample`.
 
     Every line marked `// expect: WRDxxxx` must get that warning, and no other line may get one.
@@ -20,6 +20,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <!-- AsSplitQuery, and ExecuteUpdate and ExecuteDelete before EF Core 9. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>
 
   <!-- Loads the analyzers straight from the source projects, the way the NuGet package would. -->

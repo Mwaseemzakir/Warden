@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -46,6 +47,46 @@ internal static class ConditionalCode
         return false;
     }
 
+    /// <summary>
+    /// True when <paramref name="operation"/> runs only in development: under a condition that checks the environment
+    /// (<c>IsDevelopment()</c>, <c>IsEnvironment(...)</c>, <c>EnvironmentName</c>), inside <c>#if</c>, or in a method whose
+    /// name says it is for development.
+    /// </summary>
+    /// <remarks>
+    /// Narrower than <see cref="RunsOnlyUnderACondition"/>, for code where conditions are common for other reasons,
+    /// such as a <c>catch</c> block that checks the exception type.
+    /// </remarks>
+    public static bool RunsOnlyInDevelopment(IOperation operation, ISymbol containingSymbol)
+    {
+        if (IsDevelopmentOnlyName(containingSymbol.Name) || IsInsideIfDirective(operation.Syntax))
+        {
+            return true;
+        }
+
+        var child = operation;
+        for (var parent = operation.Parent; parent is not null; child = parent, parent = parent.Parent)
+        {
+            switch (parent)
+            {
+                case IConditionalOperation conditional when child != conditional.Condition && ChecksEnvironment(conditional.Condition):
+                    return true;
+
+                case IBlockOperation block when FollowsAnEarlyExit(block, child, ChecksEnvironment):
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ChecksEnvironment(IOperation condition) =>
+        condition.DescendantsAndSelf().Any(operation => operation switch
+        {
+            IInvocationOperation invocation => invocation.TargetMethod.Name is "IsDevelopment" or "IsEnvironment" or "IsStaging",
+            IPropertyReferenceOperation property => property.Property.Name == "EnvironmentName",
+            _ => false,
+        });
+
     /// <summary>Startup's <c>ConfigureDevelopment</c> and <c>ConfigureDevelopmentServices</c> run only in development.</summary>
     private static bool IsDevelopmentOnlyName(string name) =>
         name.IndexOf("Development", StringComparison.Ordinal) >= 0
@@ -55,7 +96,7 @@ internal static class ConditionalCode
     /// True when <paramref name="statement"/> comes after an <c>if</c> without an <c>else</c> that returns or throws,
     /// such as <c>if (!env.IsDevelopment()) return;</c>.
     /// </summary>
-    private static bool FollowsAnEarlyExit(IBlockOperation block, IOperation statement)
+    private static bool FollowsAnEarlyExit(IBlockOperation block, IOperation statement, Func<IOperation, bool>? conditionFilter = null)
     {
         foreach (var earlier in block.Operations)
         {
@@ -64,7 +105,9 @@ internal static class ConditionalCode
                 return false;
             }
 
-            if (earlier is IConditionalOperation { WhenFalse: null } conditional && AlwaysExits(conditional.WhenTrue))
+            if (earlier is IConditionalOperation { WhenFalse: null } conditional
+                && AlwaysExits(conditional.WhenTrue)
+                && (conditionFilter is null || conditionFilter(conditional.Condition)))
             {
                 return true;
             }

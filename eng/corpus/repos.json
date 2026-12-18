@@ -1,0 +1,38 @@
+[
+  {
+    "name": "eShop",
+    "url": "https://github.com/dotnet/eShop",
+    "build": "eShop.Web.slnf",
+    "why": "Microsoft's reference app: EF Core, minimal APIs, Blazor, Aspire"
+  },
+  {
+    "name": "CleanArchitecture-ardalis",
+    "url": "https://github.com/ardalis/CleanArchitecture",
+    "build": "Clean.Architecture.slnx",
+    "why": "Popular template: EF Core repositories, FastEndpoints"
+  },
+  {
+    "name": "CleanArchitecture-jasontaylordev",
+    "url": "https://github.com/jasontaylordev/CleanArchitecture",
+    "build": "CleanArchitecture.slnx",
+    "why": "Popular template: EF Core, MediatR, ASP.NET Core Identity"
+  },
+  {
+    "name": "jellyfin",
+    "url": "https://github.com/jellyfin/jellyfin",
+    "build": "Jellyfin.slnx",
+    "why": "Large application: EF Core with SQLite, HttpClient, controllers"
+  },
+  {
+    "name": "bitwarden-server",
+    "url": "https://github.com/bitwarden/server",
+    "build": "bitwarden-server.slnx",
+    "why": "Security-focused application: Dapper and EF Core side by side, JWT, many controllers"
+  },
+  {
+    "name": "nopCommerce",
+    "url": "https://github.com/nopSolutions/nopCommerce",
+    "build": "src/NopCommerce.sln",
+    "why": "Large e-commerce application: MVC controllers, HttpClient, plug-ins"
+  }
+]

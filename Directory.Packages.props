@@ -17,8 +17,12 @@
   </ItemGroup>
 
   <ItemGroup Label="Build">
-    <PackageVersion Include="DotNet.ReproducibleBuilds" Version="1.1.1" />
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="8.0.0" />
+    <!--
+      Source Link is not referenced as a package: the .NET 8+ SDK ships it, so it always matches the SDK that builds
+      the package. global.json asks for 10.0.400 or later, the first feature band whose bundled Source Link
+      (Microsoft.Build.Tasks.Git) is free of GHSA-23fw-v26w-5fgq.
+    -->
+    <PackageVersion Include="DotNet.ReproducibleBuilds" Version="2.0.5" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">
@@ -28,11 +32,20 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
   </ItemGroup>
 
+  <PropertyGroup Label="Samples">
+    <!--
+      The EF Core version the sample and its tests compile against. CI also builds with the 8.0 and 9.0 lines
+      (dotnet test -p:WardenEfCoreVersion=8.0.*), since some methods moved between packages from one major to the next.
+    -->
+    <WardenEfCoreVersion Condition="'$(WardenEfCoreVersion)' == ''">10.0.0</WardenEfCoreVersion>
+  </PropertyGroup>
+
   <ItemGroup Label="Samples">
     <!-- Real libraries, so the sample proves each rule recognizes the actual types, not only the test stubs. -->
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(WardenEfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(WardenEfCoreVersion)" />
   </ItemGroup>
 </Project>

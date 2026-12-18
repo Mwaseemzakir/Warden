@@ -59,4 +59,43 @@ public class RuleCatalogTests
 
         Assert.Contains($"{id} | {descriptor.Category} | {descriptor.DefaultSeverity} |", tracking);
     }
+
+    /// <summary>The doc page's "Code fix" row, which the rules table on the site shows, matches the code fix providers.</summary>
+    [Theory]
+    [MemberData(nameof(Rules))]
+    public void Rule_doc_page_says_whether_it_has_a_code_fix(string id)
+    {
+        var page = File.ReadAllText(Path.Combine(SampleProject.RepositoryRoot, "docs", "rules", id + ".md"));
+        var expected = FixableIds.Contains(id) ? "| Code fix | Yes |" : "| Code fix | No |";
+        Assert.Contains(expected, page);
+    }
+
+    [Theory]
+    [MemberData(nameof(Rules))]
+    public void Rule_is_a_suggestion_in_adopt_mode(string id)
+    {
+        var globalConfig = File.ReadAllText(Path.Combine(PackageBuildFolder, "Warden.Adopt.globalconfig"));
+        Assert.Contains($"dotnet_diagnostic.{id}.severity = suggestion", globalConfig);
+    }
+
+    /// <summary>WardenSecurityAsErrors lists every security rule, and nothing else.</summary>
+    [Theory]
+    [MemberData(nameof(Rules))]
+    public void Security_rule_fails_the_build_with_WardenSecurityAsErrors(string id)
+    {
+        var targets = File.ReadAllText(Path.Combine(PackageBuildFolder, "Warden.Analyzers.targets"));
+        var warningsAsErrors = targets.Substring(targets.IndexOf("<WarningsAsErrors>", System.StringComparison.Ordinal));
+        warningsAsErrors = warningsAsErrors.Substring(0, warningsAsErrors.IndexOf("</WarningsAsErrors>", System.StringComparison.Ordinal));
+        var listed = warningsAsErrors.Split(';').Contains(id);
+
+        Assert.Equal(Descriptors[id].Category == DiagnosticCategories.Security, listed);
+    }
+
+    private static string PackageBuildFolder => Path.Combine(SampleProject.RepositoryRoot, "src", "Warden.Analyzers", "build");
+
+    private static readonly HashSet<string> FixableIds =
+        typeof(Warden.Linq.QueryOperatorAfterMaterializationCodeFixProvider).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider).IsAssignableFrom(type))
+            .SelectMany(type => ((Microsoft.CodeAnalysis.CodeFixes.CodeFixProvider)System.Activator.CreateInstance(type)!).FixableDiagnosticIds)
+            .ToHashSet();
 }

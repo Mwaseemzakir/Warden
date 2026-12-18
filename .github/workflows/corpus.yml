@@ -1,0 +1,114 @@
+name: Corpus
+
+# Runs the analyzers from this commit over real open-source .NET applications (eng/corpus/repos.json), weekly and on
+# demand. It does two things the unit tests cannot:
+#
+#   - fails if any Warden analyzer crashes (AD0001) on code nobody wrote for it;
+#   - shows how many findings each rule reports, with examples, so false positives are found before users find them.
+#
+# A repository that does not build (a new SDK, a package feed problem) is reported in the summary and does not fail
+# the run: its project files may still have been analyzed before the failure.
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'   # Mondays, 04:00 UTC
+  workflow_dispatch:
+    inputs:
+      examples:
+        description: Examples to show per rule
+        default: '10'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repos:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: read
+        run: echo "matrix=$(jq -c . eng/corpus/repos.json)" >> "$GITHUB_OUTPUT"
+
+  analyze:
+    needs: repos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: ${{ fromJSON(needs.repos.outputs.matrix) }}
+
+    steps:
+      - name: Checkout Warden
+        uses: actions/checkout@v7
+        with:
+          path: warden
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          # The repositories pin different SDKs in their global.json.
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+
+      - name: Build Warden
+        run: dotnet build warden/src/Warden/Warden.csproj --configuration Release --output "$RUNNER_TEMP/warden"
+
+      - name: Clone ${{ matrix.repo.name }}
+        run: git clone --depth 1 ${{ matrix.repo.ref && format('--branch {0}', matrix.repo.ref) || '' }} "${{ matrix.repo.url }}" target
+
+      - name: Build ${{ matrix.repo.name }} with Warden
+        id: build
+        continue-on-error: true
+        working-directory: target
+        run: |
+          mkdir -p "$RUNNER_TEMP/sarif/${{ matrix.repo.name }}"
+          dotnet build "${{ matrix.repo.build }}" --configuration Release \
+            -p:CustomAfterMicrosoftCommonTargets="$GITHUB_WORKSPACE/warden/eng/corpus/Warden.Corpus.targets" \
+            -p:WardenAnalyzerDir="$RUNNER_TEMP/warden/" \
+            -p:WardenSarifDir="$RUNNER_TEMP/sarif/${{ matrix.repo.name }}/"
+
+      - name: Record build result
+        if: always()
+        run: |
+          echo '{ "name": "${{ matrix.repo.name }}", "build": "${{ steps.build.outcome }}" }' \
+            > "$RUNNER_TEMP/sarif/${{ matrix.repo.name }}/status.json"
+
+      - name: Summarize
+        run: node warden/eng/corpus/summarize.mjs "$RUNNER_TEMP/sarif" --examples "${{ inputs.examples || '10' }}"
+
+      - name: Upload SARIF logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sarif-${{ matrix.repo.name }}
+          path: ${{ runner.temp }}/sarif
+          retention-days: 14
+
+  summary:
+    needs: analyze
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download SARIF logs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: sarif-*
+          merge-multiple: true
+          path: sarif
+
+      - name: Summarize all repositories
+        run: node eng/corpus/summarize.mjs sarif --examples "${{ inputs.examples || '10' }}"

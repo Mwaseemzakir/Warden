@@ -23,6 +23,7 @@ namespace Warden.Linq;
 /// To keep false positives low, a query is reported only when it reads the loop variable or a variable declared
 /// inside the loop. A loop over batches (a variable that is itself a collection, such as from Chunk) is not reported,
 /// and neither is a query inside a lambda in the loop.
+/// Methods named in the <c>warden.query_methods</c> option, such as repository methods, count as queries too.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class QueryInLoopAnalyzer : DiagnosticAnalyzer
@@ -60,7 +61,8 @@ public sealed class QueryInLoopAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeInvocation(OperationAnalysisContext context, LinqTypes types)
     {
         var call = (IInvocationOperation)context.Operation;
-        if (!RunsQuery(call, types) || !RunsPerIteration(call))
+        var queryMethods = MethodPatterns.Read(context.Options, call.Syntax.SyntaxTree, MethodPatterns.QueryMethodsKey);
+        if (!(RunsQuery(call, types) || queryMethods.Matches(call.TargetMethod)) || !RunsPerIteration(call))
         {
             return;
         }

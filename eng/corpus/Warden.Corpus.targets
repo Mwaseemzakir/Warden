@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Adds the locally built Warden analyzers to every C# project of a repository that is not ours, without changing its
+    files. The corpus workflow passes this file as CustomAfterMicrosoftCommonTargets, which MSBuild imports after the
+    project, and sets:
+
+      WardenAnalyzerDir  the folder with Warden.dll
+      WardenSarifDir     the folder the SARIF logs go to (it must exist)
+
+    Only the analyzers are loaded: the code fixes are not needed to report findings.
+  -->
+
+  <ItemGroup Condition="'$(Language)' == 'C#' and '$(WardenAnalyzerDir)' != ''">
+    <Analyzer Include="$(WardenAnalyzerDir)Warden.dll" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Language)' == 'C#' and '$(WardenSarifDir)' != ''">
+    <!-- One log per project and target framework, so builds in parallel do not write the same file. -->
+    <ErrorLog>$(WardenSarifDir)$(MSBuildProjectName)$(TargetFramework).sarif,version=2.1</ErrorLog>
+
+    <!-- Warden's findings are what we are measuring: they must not fail the repository's build. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>false</MSBuildTreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
